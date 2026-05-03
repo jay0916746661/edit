@@ -1,0 +1,1380 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AutoCut Studio</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #101113;
+      --panel: #17191d;
+      --panel-2: #1f2328;
+      --line: #31363d;
+      --text: #eef1f4;
+      --muted: #9ba5af;
+      --accent: #39d39f;
+      --accent-2: #f5c24d;
+      --danger: #ff6b6b;
+      --blue: #6aa7ff;
+      --radius: 8px;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      overflow: hidden;
+    }
+
+    button, input, select, textarea {
+      font: inherit;
+      color: inherit;
+    }
+
+    button {
+      border: 1px solid var(--line);
+      background: #22262b;
+      min-height: 34px;
+      border-radius: 7px;
+      padding: 0 11px;
+      cursor: pointer;
+    }
+
+    button:hover { border-color: #56606a; background: #2a3036; }
+    button.primary { background: var(--accent); color: #07120e; border-color: transparent; font-weight: 750; }
+    button.warn { background: #312817; border-color: #705b22; color: #ffd476; }
+    button.danger { background: #321c20; border-color: #70313a; color: #ff9aa4; }
+    button.icon { width: 34px; padding: 0; display: inline-grid; place-items: center; }
+    button:disabled { opacity: .45; cursor: not-allowed; }
+
+    .app {
+      height: 100vh;
+      display: grid;
+      grid-template-rows: 52px 1fr 190px;
+    }
+
+    .topbar {
+      display: grid;
+      grid-template-columns: 280px 1fr auto;
+      align-items: center;
+      gap: 14px;
+      padding: 0 16px;
+      border-bottom: 1px solid var(--line);
+      background: #131518;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      letter-spacing: 0;
+      white-space: nowrap;
+    }
+
+    .mark {
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
+      background: conic-gradient(from 40deg, var(--accent), var(--blue), var(--accent-2), var(--accent));
+    }
+
+    .project-controls {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      min-width: 0;
+    }
+
+    select, input[type="number"], input[type="text"], textarea {
+      border: 1px solid var(--line);
+      background: #111316;
+      border-radius: 7px;
+      min-height: 34px;
+      padding: 0 10px;
+      outline: none;
+    }
+
+    textarea {
+      min-height: 88px;
+      padding: 9px 10px;
+      resize: vertical;
+    }
+
+    select:focus, input:focus, textarea:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px rgba(57, 211, 159, .16);
+    }
+
+    .main {
+      display: grid;
+      grid-template-columns: 330px minmax(400px, 1fr) 360px;
+      min-height: 0;
+    }
+
+    aside, .center, .right {
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    aside {
+      border-right: 1px solid var(--line);
+      background: var(--panel);
+      display: grid;
+      grid-template-rows: auto auto 1fr;
+    }
+
+    .right {
+      border-left: 1px solid var(--line);
+      background: var(--panel);
+      display: grid;
+      grid-template-rows: auto 1fr;
+    }
+
+    .section {
+      padding: 14px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .section:last-child { border-bottom: 0; }
+
+    .section-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    h1, h2, h3, p { margin: 0; }
+    h2 { font-size: 13px; color: #dfe5ea; font-weight: 800; }
+    .muted { color: var(--muted); font-size: 12px; }
+
+    .dropzone {
+      position: relative;
+      border: 1px dashed #4b535d;
+      background: #111316;
+      border-radius: var(--radius);
+      min-height: 96px;
+      display: grid;
+      place-items: center;
+      text-align: center;
+      padding: 12px;
+    }
+
+    .dropzone.drag { border-color: var(--accent); background: rgba(57, 211, 159, .08); }
+    .dropzone input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+
+    .asset-list, .analysis-list, .subtitle-list, .versions {
+      overflow: auto;
+      min-height: 0;
+    }
+
+    .asset {
+      display: grid;
+      grid-template-columns: 40px 1fr auto;
+      gap: 10px;
+      align-items: center;
+      padding: 9px 10px;
+      border-bottom: 1px solid rgba(255,255,255,.06);
+      cursor: pointer;
+    }
+
+    .asset:hover, .asset.active { background: #20252b; }
+    .thumb {
+      width: 40px;
+      height: 32px;
+      border-radius: 5px;
+      display: grid;
+      place-items: center;
+      font-size: 15px;
+      background: #28303a;
+      overflow: hidden;
+    }
+    .thumb img { width: 100%; height: 100%; object-fit: cover; }
+    .asset strong { display: block; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .asset small { color: var(--muted); font-size: 11px; }
+
+    .pill {
+      border: 1px solid #3f4952;
+      color: #c8d0d7;
+      border-radius: 999px;
+      padding: 3px 7px;
+      font-size: 11px;
+      white-space: nowrap;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .form-grid label {
+      display: grid;
+      gap: 5px;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .center {
+      display: grid;
+      grid-template-rows: minmax(280px, 1fr) 180px;
+      background: #0d0e10;
+    }
+
+    .viewer {
+      position: relative;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      padding: 22px;
+    }
+
+    .stage {
+      position: relative;
+      width: min(100%, 900px);
+      height: min(100%, 520px);
+      background: #050607;
+      border: 1px solid #24282e;
+      border-radius: 8px;
+      overflow: hidden;
+      display: grid;
+      place-items: center;
+      box-shadow: 0 24px 80px rgba(0,0,0,.35);
+    }
+
+    .stage.ratio-916 { width: min(58%, 360px); aspect-ratio: 9 / 16; height: auto; max-height: 100%; }
+    .stage.ratio-11 { width: min(70%, 520px); aspect-ratio: 1 / 1; height: auto; max-height: 100%; }
+    .stage.ratio-169 { aspect-ratio: 16 / 9; height: auto; max-height: 100%; }
+
+    video, .image-preview {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: none;
+    }
+
+    .placeholder-preview {
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(135deg, rgba(57,211,159,.18), transparent 35%),
+        linear-gradient(315deg, rgba(106,167,255,.2), transparent 42%),
+        #11161b;
+      display: grid;
+      place-items: center;
+      text-align: center;
+      padding: 26px;
+    }
+
+    .preview-title { font-size: clamp(22px, 5vw, 54px); font-weight: 900; line-height: 1; }
+    .preview-kicker { color: var(--accent); font-weight: 800; margin-bottom: 10px; }
+
+    .caption-overlay {
+      position: absolute;
+      left: 7%;
+      right: 7%;
+      bottom: 8%;
+      text-align: center;
+      font-size: var(--caption-size, 30px);
+      line-height: 1.16;
+      font-weight: 900;
+      color: white;
+      text-shadow: 0 2px 0 #000, 0 0 18px rgba(0,0,0,.9);
+      pointer-events: none;
+    }
+
+    .safe-badge {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      font-size: 11px;
+      padding: 5px 8px;
+      border-radius: 999px;
+      background: rgba(0,0,0,.48);
+      color: #dce4ea;
+      backdrop-filter: blur(8px);
+    }
+
+    .playbar {
+      position: absolute;
+      left: 16px;
+      right: 16px;
+      bottom: 14px;
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .scrub {
+      height: 6px;
+      border-radius: 999px;
+      background: #343a41;
+      overflow: hidden;
+      cursor: pointer;
+    }
+
+    .scrub > span {
+      display: block;
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+    }
+
+    .inspector {
+      border-top: 1px solid var(--line);
+      background: var(--panel);
+      padding: 12px 14px;
+      overflow: auto;
+    }
+
+    .clip-settings {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr auto auto;
+      gap: 8px;
+      align-items: end;
+    }
+
+    .clip-settings label {
+      display: grid;
+      gap: 5px;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .analysis-item, .subtitle-row, .version-row {
+      padding: 10px;
+      border-bottom: 1px solid rgba(255,255,255,.06);
+    }
+
+    .analysis-item strong, .version-row strong { font-size: 12px; }
+    .tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px; }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .tab {
+      border: 0;
+      border-right: 1px solid var(--line);
+      border-radius: 0;
+      background: #15181c;
+      color: var(--muted);
+    }
+
+    .tab.active {
+      color: var(--text);
+      background: #20252a;
+      box-shadow: inset 0 -2px 0 var(--accent);
+    }
+
+    .panel-body {
+      overflow: auto;
+      min-height: 0;
+    }
+
+    .subtitle-row {
+      display: grid;
+      grid-template-columns: 48px 1fr;
+      gap: 8px;
+    }
+
+    .subtitle-row textarea {
+      min-height: 58px;
+      width: 100%;
+    }
+
+    .timecode {
+      color: var(--muted);
+      font-size: 11px;
+      line-height: 1.45;
+    }
+
+    .slider-row {
+      display: grid;
+      grid-template-columns: 110px 1fr 38px;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 10px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    input[type="range"] { width: 100%; accent-color: var(--accent); }
+
+    .command {
+      display: grid;
+      gap: 8px;
+      padding: 14px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .timeline {
+      border-top: 1px solid var(--line);
+      background: #121417;
+      display: grid;
+      grid-template-rows: 40px 1fr;
+      min-height: 0;
+    }
+
+    .timeline-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 14px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .tracks {
+      overflow: auto;
+      padding: 12px 14px;
+      display: grid;
+      gap: 10px;
+      align-content: start;
+    }
+
+    .track {
+      display: grid;
+      grid-template-columns: 72px 1fr;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .track-label {
+      color: var(--muted);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: .04em;
+    }
+
+    .track-lane {
+      min-height: 42px;
+      border-radius: 7px;
+      background: #0e1012;
+      border: 1px solid #24292f;
+      display: flex;
+      align-items: stretch;
+      overflow: hidden;
+    }
+
+    .clip {
+      min-width: 70px;
+      border-right: 1px solid rgba(0,0,0,.35);
+      padding: 7px 8px;
+      background: #26323c;
+      cursor: pointer;
+      display: grid;
+      align-content: center;
+      gap: 2px;
+    }
+
+    .clip:nth-child(2n) { background: #23362e; }
+    .clip.active { outline: 2px solid var(--accent); outline-offset: -2px; }
+    .clip strong { font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .clip small { color: #c4ced6; font-size: 10px; }
+    .clip.caption { background: #3a2d18; }
+    .clip.music { background: #26304c; }
+
+    .status {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--muted);
+    }
+    .dot.ready { background: var(--accent); }
+    .dot.busy { background: var(--accent-2); }
+
+    .empty {
+      color: var(--muted);
+      padding: 16px;
+      font-size: 13px;
+    }
+
+    @media (max-width: 1100px) {
+      body { overflow: auto; }
+      .app { min-height: 100vh; height: auto; grid-template-rows: auto auto auto; }
+      .topbar, .main { grid-template-columns: 1fr; }
+      .main { min-height: 900px; }
+      aside, .right { min-height: 360px; border: 0; border-bottom: 1px solid var(--line); }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand"><span class="mark"></span><span>AutoCut Studio</span></div>
+      <div class="project-controls">
+        <select id="format">
+          <option value="916">9:16 Short</option>
+          <option value="169">16:9 YouTube</option>
+          <option value="11">1:1 Feed</option>
+        </select>
+        <select id="goal">
+          <option value="short">短影音精華</option>
+          <option value="ad">產品廣告</option>
+          <option value="course">課程重點</option>
+          <option value="vlog">Vlog 節奏</option>
+        </select>
+        <select id="pace">
+          <option value="fast">快速</option>
+          <option value="story">敘事</option>
+          <option value="premium">高級品牌感</option>
+          <option value="fun">輕快</option>
+        </select>
+        <input id="targetDuration" type="number" min="10" max="600" value="45" aria-label="目標秒數">
+      </div>
+      <div class="project-controls">
+        <button id="analyzeBtn">分析</button>
+        <button id="generateBtn" class="primary">自動剪輯</button>
+        <button id="exportBtn">匯出</button>
+      </div>
+    </header>
+
+    <main class="main">
+      <aside>
+        <section class="section">
+          <div class="section-head">
+            <h2>素材</h2>
+            <span id="assetCount" class="pill">0</span>
+          </div>
+          <div id="dropzone" class="dropzone">
+            <input id="fileInput" type="file" multiple accept="video/*,image/*,audio/*,.srt,.txt">
+            <div>
+              <strong>Drop files</strong>
+              <div class="muted">video / image / audio / srt</div>
+            </div>
+          </div>
+        </section>
+        <div id="assetList" class="asset-list"></div>
+        <section class="section analysis-list" id="analysisList">
+          <div class="empty">等待素材分析</div>
+        </section>
+      </aside>
+
+      <section class="center">
+        <div class="viewer">
+          <div id="stage" class="stage ratio-916">
+            <video id="videoPreview" playsinline controls></video>
+            <img id="imagePreview" class="image-preview" alt="">
+            <div id="placeholderPreview" class="placeholder-preview">
+              <div>
+                <div class="preview-kicker" id="previewKicker">READY</div>
+                <div class="preview-title" id="previewTitle">AUTO EDIT</div>
+              </div>
+            </div>
+            <div class="safe-badge"><span class="dot ready" id="statusDot"></span><span id="statusText">Ready</span></div>
+            <div class="caption-overlay" id="captionOverlay"></div>
+            <div class="playbar">
+              <button id="playBtn" class="icon" aria-label="播放">▶</button>
+              <div id="scrub" class="scrub"><span id="scrubFill"></span></div>
+              <span id="timeReadout" class="muted">00:00</span>
+            </div>
+          </div>
+        </div>
+        <div class="inspector">
+          <div class="section-head">
+            <h2 id="selectedClipTitle">片段設定</h2>
+            <span id="clipReason" class="muted"></span>
+          </div>
+          <div class="clip-settings">
+            <label>素材<select id="clipAsset"></select></label>
+            <label>開始<input id="clipStart" type="number" min="0" step="0.1"></label>
+            <label>長度<input id="clipDuration" type="number" min="0.5" step="0.1"></label>
+            <button id="moveLeft" class="icon" aria-label="左移">←</button>
+            <button id="moveRight" class="icon" aria-label="右移">→</button>
+            <button id="deleteClip" class="danger">刪除片段</button>
+            <button id="duplicateClip">複製片段</button>
+            <button id="applyClip" class="primary">套用</button>
+          </div>
+        </div>
+      </section>
+
+      <aside class="right">
+        <div class="tabs">
+          <button class="tab active" data-tab="captions">字幕</button>
+          <button class="tab" data-tab="style">風格</button>
+          <button class="tab" data-tab="versions">版本</button>
+        </div>
+        <div class="panel-body">
+          <section id="captionsPanel">
+            <div class="command">
+              <textarea id="aiCommand" placeholder="例如：更快一點、字幕大一點、多加產品畫面、變得更像 TikTok"></textarea>
+              <button id="commandBtn" class="warn">套用指令</button>
+            </div>
+            <div id="subtitleList" class="subtitle-list"></div>
+          </section>
+
+          <section id="stylePanel" style="display:none">
+            <div class="section">
+              <div class="slider-row"><span>字幕大小</span><input id="captionSize" type="range" min="18" max="54" value="30"><strong id="captionSizeValue">30</strong></div>
+              <div class="slider-row"><span>剪輯速度</span><input id="speed" type="range" min="70" max="150" value="100"><strong id="speedValue">100</strong></div>
+              <div class="slider-row"><span>配樂強度</span><input id="music" type="range" min="0" max="100" value="62"><strong id="musicValue">62</strong></div>
+              <div class="slider-row"><span>轉場密度</span><input id="transitions" type="range" min="0" max="100" value="36"><strong id="transitionsValue">36</strong></div>
+              <button id="restyleBtn" class="primary">重新套用風格</button>
+            </div>
+          </section>
+
+          <section id="versionsPanel" style="display:none">
+            <div id="versions" class="versions"></div>
+          </section>
+        </div>
+      </aside>
+    </main>
+
+    <footer class="timeline">
+      <div class="timeline-head">
+        <div class="status"><span class="dot" id="timelineDot"></span><span id="timelineStatus">No edit</span></div>
+        <div class="project-controls">
+          <button id="addCaption">新增字幕</button>
+          <button id="downloadSrt">SRT</button>
+          <button id="saveProject">JSON</button>
+        </div>
+      </div>
+      <div class="tracks">
+        <div class="track">
+          <div class="track-label">Video</div>
+          <div class="track-lane" id="videoTrack"></div>
+        </div>
+        <div class="track">
+          <div class="track-label">Caption</div>
+          <div class="track-lane" id="captionTrack"></div>
+        </div>
+        <div class="track">
+          <div class="track-label">Audio</div>
+          <div class="track-lane" id="audioTrack"></div>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    const state = {
+      assets: [],
+      analysis: [],
+      clips: [],
+      captions: [],
+      versions: [],
+      selectedAssetId: null,
+      selectedClipId: null,
+      currentTime: 0,
+      playing: false,
+      timer: null,
+      settings: {
+        format: '916',
+        goal: 'short',
+        pace: 'fast',
+        targetDuration: 45,
+        captionSize: 30,
+        speed: 100,
+        music: 62,
+        transitions: 36
+      }
+    };
+
+    const $ = (id) => document.getElementById(id);
+    const labels = {
+      video: '影片',
+      image: '圖片',
+      audio: '音訊',
+      text: '字幕'
+    };
+
+    const sampleNames = ['Hook', 'Problem', 'Proof', 'Detail', 'Payoff', 'CTA'];
+    const captionBank = [
+      '這一段是整支影片的開場鉤子',
+      '把重點濃縮成觀眾一秒能懂的句子',
+      '產品畫面在這裡補上說服力',
+      '節奏加快，保留最有情緒的反應',
+      '最後用一句明確的行動呼籲收尾'
+    ];
+
+    function uid(prefix) {
+      return `${prefix}_${Math.random().toString(36).slice(2, 9)}`;
+    }
+
+    function formatTime(seconds) {
+      const s = Math.max(0, Math.floor(seconds));
+      return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+    }
+
+    function srtTime(seconds) {
+      const ms = Math.floor((seconds % 1) * 1000);
+      const total = Math.floor(seconds);
+      const h = Math.floor(total / 3600);
+      const m = Math.floor((total % 3600) / 60);
+      const s = total % 60;
+      return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')},${String(ms).padStart(3, '0')}`;
+    }
+
+    function assetKind(file) {
+      if (file.type.startsWith('video/')) return 'video';
+      if (file.type.startsWith('image/')) return 'image';
+      if (file.type.startsWith('audio/')) return 'audio';
+      return 'text';
+    }
+
+    function iconFor(kind) {
+      return { video: '▶', image: '▧', audio: '♪', text: 'T' }[kind] || '•';
+    }
+
+    function totalDuration() {
+      return state.clips.reduce((sum, clip) => sum + Number(clip.duration || 0), 0);
+    }
+
+    function render() {
+      renderAssets();
+      renderAnalysis();
+      renderTimeline();
+      renderCaptions();
+      renderVersions();
+      renderInspector();
+      updatePreview();
+      updateStatus();
+    }
+
+    function renderAssets() {
+      $('assetCount').textContent = state.assets.length;
+      $('assetList').innerHTML = state.assets.length ? state.assets.map(asset => `
+        <div class="asset ${asset.id === state.selectedAssetId ? 'active' : ''}" data-asset="${asset.id}">
+          <div class="thumb">${asset.thumb ? `<img src="${asset.thumb}" alt="">` : iconFor(asset.kind)}</div>
+          <div><strong>${asset.name}</strong><small>${labels[asset.kind]} · ${asset.size}</small></div>
+          <span class="pill">${asset.score || '-'}</span>
+        </div>
+      `).join('') : '<div class="empty">尚未加入素材</div>';
+      document.querySelectorAll('[data-asset]').forEach(el => {
+        el.onclick = () => {
+          state.selectedAssetId = el.dataset.asset;
+          const asset = state.assets.find(item => item.id === state.selectedAssetId);
+          if (asset?.kind === 'video' || asset?.kind === 'image') {
+            previewAsset(asset);
+          }
+          render();
+        };
+      });
+    }
+
+    function renderAnalysis() {
+      if (!state.analysis.length) {
+        $('analysisList').innerHTML = '<div class="empty">等待素材分析</div>';
+        return;
+      }
+      $('analysisList').innerHTML = `
+        <div class="section-head"><h2>AI 分析</h2><span class="pill">${state.analysis.length}</span></div>
+        ${state.analysis.map(item => `
+          <div class="analysis-item">
+            <strong>${item.name}</strong>
+            <div class="muted">${item.summary}</div>
+            <div class="tags">${item.tags.map(tag => `<span class="pill">${tag}</span>`).join('')}</div>
+          </div>
+        `).join('')}
+      `;
+    }
+
+    function renderTimeline() {
+      const total = Math.max(totalDuration(), 1);
+      $('videoTrack').innerHTML = state.clips.length ? state.clips.map(clip => `
+        <div class="clip ${clip.id === state.selectedClipId ? 'active' : ''}" style="flex:${clip.duration / total}" data-clip="${clip.id}">
+          <strong>${clip.label}</strong><small>${formatTime(clip.duration)}</small>
+        </div>
+      `).join('') : '';
+      $('captionTrack').innerHTML = state.captions.length ? state.captions.map(cap => `
+        <div class="clip caption" style="flex:${Math.max(.08, (cap.end - cap.start) / total)}" data-caption-jump="${cap.id}">
+          <strong>${cap.text}</strong><small>${formatTime(cap.start)}</small>
+        </div>
+      `).join('') : '';
+      $('audioTrack').innerHTML = state.clips.length ? `<div class="clip music" style="flex:1"><strong>${musicLabel()}</strong><small>${formatTime(totalDuration())}</small></div>` : '';
+      document.querySelectorAll('[data-clip]').forEach(el => {
+        el.onclick = () => {
+          state.selectedClipId = el.dataset.clip;
+          state.currentTime = clipStartTime(state.selectedClipId);
+          render();
+        };
+      });
+      document.querySelectorAll('[data-caption-jump]').forEach(el => {
+        el.onclick = () => {
+          const cap = state.captions.find(item => item.id === el.dataset.captionJump);
+          if (cap) state.currentTime = cap.start;
+          render();
+        };
+      });
+    }
+
+    function renderCaptions() {
+      $('subtitleList').innerHTML = state.captions.length ? state.captions.map((cap, index) => `
+        <div class="subtitle-row">
+          <div class="timecode">${formatTime(cap.start)}<br>${formatTime(cap.end)}</div>
+          <div>
+            <textarea data-caption="${cap.id}">${cap.text}</textarea>
+            <div class="project-controls" style="margin-top:7px">
+              <button data-cap-up="${cap.id}" class="icon" aria-label="提前">↑</button>
+              <button data-cap-down="${cap.id}" class="icon" aria-label="延後">↓</button>
+              <button data-cap-delete="${cap.id}" class="danger">刪除</button>
+            </div>
+          </div>
+        </div>
+      `).join('') : '<div class="empty">尚未產生字幕</div>';
+      document.querySelectorAll('[data-caption]').forEach(el => {
+        el.oninput = () => {
+          const cap = state.captions.find(item => item.id === el.dataset.caption);
+          if (cap) cap.text = el.value;
+          renderTimeline();
+          updatePreview();
+        };
+      });
+      document.querySelectorAll('[data-cap-up]').forEach(el => el.onclick = () => shiftCaption(el.dataset.capUp, -.5));
+      document.querySelectorAll('[data-cap-down]').forEach(el => el.onclick = () => shiftCaption(el.dataset.capDown, .5));
+      document.querySelectorAll('[data-cap-delete]').forEach(el => el.onclick = () => {
+        state.captions = state.captions.filter(item => item.id !== el.dataset.capDelete);
+        render();
+      });
+    }
+
+    function renderVersions() {
+      $('versions').innerHTML = state.versions.length ? state.versions.map(version => `
+        <div class="version-row">
+          <div class="section-head">
+            <strong>${version.name}</strong>
+            <button data-version="${version.id}">載入</button>
+          </div>
+          <div class="muted">${version.summary}</div>
+          <div class="tags">
+            <span class="pill">${version.duration}s</span>
+            <span class="pill">${version.pace}</span>
+            <span class="pill">${version.clipCount} clips</span>
+          </div>
+        </div>
+      `).join('') : '<div class="empty">自動剪輯後產生版本</div>';
+      document.querySelectorAll('[data-version]').forEach(btn => {
+        btn.onclick = () => loadVersion(btn.dataset.version);
+      });
+    }
+
+    function renderInspector() {
+      const clip = state.clips.find(item => item.id === state.selectedClipId);
+      const select = $('clipAsset');
+      select.innerHTML = state.assets.map(asset => `<option value="${asset.id}">${asset.name}</option>`).join('');
+      const disabled = !clip;
+      ['clipAsset', 'clipStart', 'clipDuration', 'moveLeft', 'moveRight', 'deleteClip', 'duplicateClip', 'applyClip'].forEach(id => $(id).disabled = disabled);
+      if (!clip) {
+        $('selectedClipTitle').textContent = '片段設定';
+        $('clipReason').textContent = '';
+        $('clipStart').value = '';
+        $('clipDuration').value = '';
+        return;
+      }
+      $('selectedClipTitle').textContent = clip.label;
+      $('clipReason').textContent = clip.reason;
+      $('clipAsset').value = clip.assetId;
+      $('clipStart').value = clip.sourceStart;
+      $('clipDuration').value = clip.duration;
+    }
+
+    function updateStatus() {
+      const ready = state.clips.length > 0;
+      $('timelineDot').className = `dot ${ready ? 'ready' : ''}`;
+      $('timelineStatus').textContent = ready ? `${state.clips.length} clips · ${formatTime(totalDuration())}` : 'No edit';
+    }
+
+    function updatePreview() {
+      $('stage').className = `stage ratio-${state.settings.format}`;
+      document.documentElement.style.setProperty('--caption-size', `${state.settings.captionSize}px`);
+      $('captionSizeValue').textContent = state.settings.captionSize;
+      $('speedValue').textContent = state.settings.speed;
+      $('musicValue').textContent = state.settings.music;
+      $('transitionsValue').textContent = state.settings.transitions;
+      const total = Math.max(totalDuration(), 1);
+      $('scrubFill').style.width = `${Math.min(100, (state.currentTime / total) * 100)}%`;
+      $('timeReadout').textContent = formatTime(state.currentTime);
+      const cap = state.captions.find(item => state.currentTime >= item.start && state.currentTime <= item.end);
+      $('captionOverlay').textContent = cap ? cap.text : '';
+      const clip = currentClip();
+      if (clip) {
+        const asset = state.assets.find(item => item.id === clip.assetId);
+        if (asset && (asset.kind === 'video' || asset.kind === 'image')) previewAsset(asset, false);
+        $('previewKicker').textContent = clip.label.toUpperCase();
+        $('previewTitle').textContent = state.settings.goal === 'ad' ? 'PRODUCT CUT' : 'STORY CUT';
+      }
+    }
+
+    function previewAsset(asset, select = true) {
+      if (select) state.selectedAssetId = asset.id;
+      const video = $('videoPreview');
+      const image = $('imagePreview');
+      const placeholder = $('placeholderPreview');
+      video.style.display = 'none';
+      image.style.display = 'none';
+      placeholder.style.display = 'none';
+      video.pause();
+      if (!asset.url) {
+        placeholder.style.display = 'grid';
+        $('previewKicker').textContent = asset.kind.toUpperCase();
+        $('previewTitle').textContent = asset.name.split('.')[0].replaceAll('-', ' ');
+      } else if (asset.kind === 'video') {
+        video.src = asset.url;
+        video.style.display = 'block';
+      } else if (asset.kind === 'image') {
+        image.src = asset.url;
+        image.style.display = 'block';
+      } else {
+        placeholder.style.display = 'grid';
+      }
+    }
+
+    function currentClip() {
+      let cursor = 0;
+      for (const clip of state.clips) {
+        if (state.currentTime >= cursor && state.currentTime <= cursor + clip.duration) return clip;
+        cursor += clip.duration;
+      }
+      return state.clips[0];
+    }
+
+    function clipStartTime(id) {
+      let cursor = 0;
+      for (const clip of state.clips) {
+        if (clip.id === id) return cursor;
+        cursor += clip.duration;
+      }
+      return 0;
+    }
+
+    function musicLabel() {
+      if (state.settings.music < 25) return 'Minimal bed';
+      if (state.settings.music > 75) return 'High energy beat';
+      return 'Balanced beat';
+    }
+
+    async function addFiles(files) {
+      for (const file of files) {
+        const kind = assetKind(file);
+        const asset = {
+          id: uid('asset'),
+          file,
+          kind,
+          name: file.name,
+          size: `${(file.size / 1024 / 1024).toFixed(1)}MB`,
+          url: URL.createObjectURL(file),
+          thumb: '',
+          score: '',
+          duration: kind === 'video' || kind === 'audio' ? 12 + Math.round(Math.random() * 48) : 5
+        };
+        if (kind === 'image') asset.thumb = asset.url;
+        state.assets.push(asset);
+      }
+      if (!state.selectedAssetId && state.assets[0]) state.selectedAssetId = state.assets[0].id;
+      render();
+    }
+
+    function analyzeAssets() {
+      if (!state.assets.length) {
+        seedDemoAssets();
+      }
+      setBusy('Analyzing');
+      window.setTimeout(() => {
+        state.analysis = state.assets.map((asset, index) => {
+          const tags = buildTags(asset, index);
+          asset.score = 78 + ((index * 7) % 19);
+          return {
+            id: asset.id,
+            name: asset.name,
+            summary: `${labels[asset.kind]} · 可用度 ${asset.score}/100 · ${asset.duration}s`,
+            tags
+          };
+        });
+        setReady('Analyzed');
+        render();
+      }, 520);
+    }
+
+    function buildTags(asset, index) {
+      const base = asset.kind === 'video' ? ['口播', '可剪', '穩定'] : asset.kind === 'image' ? ['B-roll', '特寫', '插入'] : asset.kind === 'audio' ? ['配樂', '節奏點'] : ['字幕', '逐字稿'];
+      const extras = ['hook', '產品', '情緒', '證據', '收尾', '金句'];
+      return [...base, extras[index % extras.length]];
+    }
+
+    function seedDemoAssets() {
+      const demo = [
+        ['interview-main.mp4', 'video', 38],
+        ['product-closeup.mov', 'video', 18],
+        ['workspace-broll.jpg', 'image', 5],
+        ['brand-loop.mp3', 'audio', 60]
+      ];
+      state.assets = demo.map(([name, kind, duration]) => ({
+        id: uid('asset'),
+        kind,
+        name,
+        size: kind === 'image' ? '1.8MB' : '24.0MB',
+        url: '',
+        thumb: '',
+        score: '',
+        duration
+      }));
+      state.selectedAssetId = state.assets[0].id;
+    }
+
+    function generateEdit(variantName = '爆款版') {
+      if (!state.analysis.length) analyzeAssets();
+      setBusy('Editing');
+      window.setTimeout(() => {
+        const usable = state.assets.filter(asset => asset.kind === 'video' || asset.kind === 'image');
+        if (!usable.length) seedDemoAssets();
+        const source = state.assets.filter(asset => asset.kind === 'video' || asset.kind === 'image');
+        const target = Number($('targetDuration').value) || 45;
+        const speedFactor = state.settings.speed / 100;
+        const count = Math.max(4, Math.min(8, Math.round(target / 8)));
+        state.clips = Array.from({ length: count }, (_, index) => {
+          const asset = source[index % source.length];
+          const duration = Math.max(2.2, Number(((target / count) / speedFactor + (index % 2 ? .8 : -.4)).toFixed(1)));
+          return {
+            id: uid('clip'),
+            assetId: asset.id,
+            label: sampleNames[index % sampleNames.length],
+            sourceStart: Number((index * 1.7).toFixed(1)),
+            duration,
+            reason: reasonFor(index)
+          };
+        });
+        makeCaptions();
+        makeVersions(variantName);
+        state.selectedClipId = state.clips[0]?.id || null;
+        state.currentTime = 0;
+        setReady('Edited');
+        render();
+      }, 620);
+    }
+
+    function reasonFor(index) {
+      return [
+        '開場保留強訊息',
+        '銜接觀眾痛點',
+        '插入產品證據',
+        '避開低能量停頓',
+        '收束成明確記憶點',
+        '適合放 CTA'
+      ][index % 6];
+    }
+
+    function makeCaptions() {
+      let cursor = 0;
+      state.captions = state.clips.map((clip, index) => {
+        const start = cursor + .3;
+        const end = Math.min(cursor + clip.duration - .3, start + 3.6);
+        cursor += clip.duration;
+        return {
+          id: uid('cap'),
+          start: Number(start.toFixed(1)),
+          end: Number(end.toFixed(1)),
+          text: captionBank[index % captionBank.length]
+        };
+      });
+    }
+
+    function makeVersions(activeName) {
+      const base = Number($('targetDuration').value) || 45;
+      state.versions = [
+        { id: uid('ver'), name: activeName, summary: '高密度開場、字幕強、轉場中等', duration: Math.round(totalDuration() || base), pace: state.settings.pace, clipCount: state.clips.length, snapshot: snapshot() },
+        { id: uid('ver'), name: '品牌版', summary: '片段更長、留白更多、音樂較低', duration: Math.round(base * 1.15), pace: 'premium', clipCount: Math.max(4, state.clips.length - 1), snapshot: variantSnapshot('premium') },
+        { id: uid('ver'), name: '快速版', summary: '片段更短、字幕更大、節奏更密', duration: Math.round(base * .75), pace: 'fast', clipCount: state.clips.length + 2, snapshot: variantSnapshot('fast') }
+      ];
+    }
+
+    function snapshot(overrides = {}) {
+      return {
+        clips: structuredClone(state.clips),
+        captions: structuredClone(state.captions),
+        settings: { ...state.settings, ...overrides }
+      };
+    }
+
+    function variantSnapshot(kind) {
+      const copy = snapshot(kind === 'fast'
+        ? { pace: 'fast', speed: 132, captionSize: 38, transitions: 72, music: 78 }
+        : { pace: 'premium', speed: 86, captionSize: 28, transitions: 22, music: 42 });
+      if (kind === 'fast') {
+        copy.clips = copy.clips.map(clip => ({ ...clip, duration: Number(Math.max(1.8, clip.duration * .72).toFixed(1)) }));
+        const source = state.assets.find(asset => asset.kind === 'video' || asset.kind === 'image');
+        if (source) {
+          copy.clips.push({
+            id: uid('clip'),
+            assetId: source.id,
+            label: 'Punch In',
+            sourceStart: 0,
+            duration: 1.9,
+            reason: '快速版補強節奏點'
+          });
+        }
+      } else {
+        copy.clips = copy.clips.slice(0, Math.max(4, copy.clips.length - 1)).map(clip => ({
+          ...clip,
+          duration: Number((clip.duration * 1.18).toFixed(1)),
+          reason: '品牌版保留更多呼吸感'
+        }));
+      }
+      let cursor = 0;
+      copy.captions = copy.clips.map((clip, index) => {
+        const start = cursor + .35;
+        const end = Math.min(cursor + clip.duration - .35, start + (kind === 'fast' ? 2.4 : 3.8));
+        cursor += clip.duration;
+        return {
+          id: uid('cap'),
+          start: Number(start.toFixed(1)),
+          end: Number(end.toFixed(1)),
+          text: captionBank[index % captionBank.length]
+        };
+      });
+      return copy;
+    }
+
+    function loadVersion(id) {
+      const version = state.versions.find(item => item.id === id);
+      if (!version) return;
+      state.clips = structuredClone(version.snapshot.clips);
+      state.captions = structuredClone(version.snapshot.captions);
+      state.settings = { ...state.settings, ...version.snapshot.settings };
+      syncControlsFromState();
+      state.selectedClipId = state.clips[0]?.id || null;
+      state.currentTime = 0;
+      render();
+    }
+
+    function applyCommand() {
+      const text = $('aiCommand').value.trim();
+      if (!text) return;
+      if (/快|TikTok|抖音|爆/.test(text)) {
+        state.settings.speed = Math.min(150, state.settings.speed + 18);
+        state.settings.captionSize = Math.min(54, state.settings.captionSize + 5);
+        state.clips.forEach(clip => clip.duration = Number(Math.max(1.8, clip.duration * .82).toFixed(1)));
+      }
+      if (/慢|高級|品牌|留白/.test(text)) {
+        state.settings.speed = Math.max(70, state.settings.speed - 14);
+        state.settings.music = Math.max(20, state.settings.music - 12);
+        state.clips.forEach(clip => clip.duration = Number((clip.duration * 1.12).toFixed(1)));
+      }
+      if (/字幕.*大|字.*大/.test(text)) state.settings.captionSize = Math.min(54, state.settings.captionSize + 8);
+      if (/產品|特寫|B-roll|畫面/.test(text)) insertProductClip();
+      if (/刪|去掉|剪掉/.test(text) && state.selectedClipId) {
+        state.clips = state.clips.filter(clip => clip.id !== state.selectedClipId);
+        state.selectedClipId = state.clips[0]?.id || null;
+        makeCaptions();
+      }
+      $('aiCommand').value = '';
+      syncControlsFromState();
+      render();
+    }
+
+    function insertProductClip() {
+      const asset = state.assets.find(item => /product|close|特寫|產品/i.test(item.name)) || state.assets.find(item => item.kind === 'image') || state.assets[0];
+      if (!asset) return;
+      const clip = {
+        id: uid('clip'),
+        assetId: asset.id,
+        label: 'Product',
+        sourceStart: 0,
+        duration: 3.2,
+        reason: '依照指令補入產品畫面'
+      };
+      const index = Math.min(2, state.clips.length);
+      state.clips.splice(index, 0, clip);
+      state.selectedClipId = clip.id;
+      makeCaptions();
+    }
+
+    function applyClipSettings() {
+      const clip = state.clips.find(item => item.id === state.selectedClipId);
+      if (!clip) return;
+      clip.assetId = $('clipAsset').value;
+      clip.sourceStart = Number($('clipStart').value) || 0;
+      clip.duration = Math.max(.5, Number($('clipDuration').value) || clip.duration);
+      makeCaptions();
+      render();
+    }
+
+    function moveClip(direction) {
+      const index = state.clips.findIndex(item => item.id === state.selectedClipId);
+      const next = index + direction;
+      if (index < 0 || next < 0 || next >= state.clips.length) return;
+      [state.clips[index], state.clips[next]] = [state.clips[next], state.clips[index]];
+      makeCaptions();
+      render();
+    }
+
+    function duplicateClip() {
+      const clip = state.clips.find(item => item.id === state.selectedClipId);
+      if (!clip) return;
+      const copy = { ...clip, id: uid('clip'), label: `${clip.label} Copy` };
+      const index = state.clips.findIndex(item => item.id === clip.id);
+      state.clips.splice(index + 1, 0, copy);
+      state.selectedClipId = copy.id;
+      makeCaptions();
+      render();
+    }
+
+    function deleteSelectedClip() {
+      state.clips = state.clips.filter(item => item.id !== state.selectedClipId);
+      state.selectedClipId = state.clips[0]?.id || null;
+      makeCaptions();
+      render();
+    }
+
+    function shiftCaption(id, amount) {
+      const cap = state.captions.find(item => item.id === id);
+      if (!cap) return;
+      cap.start = Math.max(0, Number((cap.start + amount).toFixed(1)));
+      cap.end = Math.max(cap.start + .5, Number((cap.end + amount).toFixed(1)));
+      render();
+    }
+
+    function setBusy(text) {
+      $('statusDot').className = 'dot busy';
+      $('statusText').textContent = text;
+    }
+
+    function setReady(text) {
+      $('statusDot').className = 'dot ready';
+      $('statusText').textContent = text;
+    }
+
+    function syncSettings() {
+      state.settings.format = $('format').value;
+      state.settings.goal = $('goal').value;
+      state.settings.pace = $('pace').value;
+      state.settings.targetDuration = Number($('targetDuration').value) || 45;
+      state.settings.captionSize = Number($('captionSize').value);
+      state.settings.speed = Number($('speed').value);
+      state.settings.music = Number($('music').value);
+      state.settings.transitions = Number($('transitions').value);
+      updatePreview();
+    }
+
+    function syncControlsFromState() {
+      $('format').value = state.settings.format;
+      $('goal').value = state.settings.goal;
+      $('pace').value = state.settings.pace;
+      $('targetDuration').value = state.settings.targetDuration;
+      $('captionSize').value = state.settings.captionSize;
+      $('speed').value = state.settings.speed;
+      $('music').value = state.settings.music;
+      $('transitions').value = state.settings.transitions;
+    }
+
+    function download(filename, content, type = 'application/json') {
+      const blob = new Blob([content], { type });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = filename;
+      link.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function projectData() {
+      return {
+        exportedAt: new Date().toISOString(),
+        settings: state.settings,
+        assets: state.assets.map(({ id, kind, name, size, score, duration }) => ({ id, kind, name, size, score, duration })),
+        clips: state.clips,
+        captions: state.captions,
+        versions: state.versions.map(({ id, name, summary, duration, pace, clipCount }) => ({ id, name, summary, duration, pace, clipCount }))
+      };
+    }
+
+    function buildSrt() {
+      return state.captions.map((cap, index) => `${index + 1}\n${srtTime(cap.start)} --> ${srtTime(cap.end)}\n${cap.text}\n`).join('\n');
+    }
+
+    function bindEvents() {
+      $('fileInput').onchange = (event) => addFiles(event.target.files);
+      ['dragenter', 'dragover'].forEach(name => $('dropzone').addEventListener(name, event => {
+        event.preventDefault();
+        $('dropzone').classList.add('drag');
+      }));
+      ['dragleave', 'drop'].forEach(name => $('dropzone').addEventListener(name, event => {
+        event.preventDefault();
+        $('dropzone').classList.remove('drag');
+      }));
+      $('dropzone').addEventListener('drop', event => addFiles(event.dataTransfer.files));
+      $('analyzeBtn').onclick = analyzeAssets;
+      $('generateBtn').onclick = () => generateEdit();
+      $('exportBtn').onclick = () => download('autocut-project.json', JSON.stringify(projectData(), null, 2));
+      $('saveProject').onclick = () => download('autocut-project.json', JSON.stringify(projectData(), null, 2));
+      $('downloadSrt').onclick = () => download('captions.srt', buildSrt(), 'text/plain');
+      $('commandBtn').onclick = applyCommand;
+      $('applyClip').onclick = applyClipSettings;
+      $('moveLeft').onclick = () => moveClip(-1);
+      $('moveRight').onclick = () => moveClip(1);
+      $('duplicateClip').onclick = duplicateClip;
+      $('deleteClip').onclick = deleteSelectedClip;
+      $('addCaption').onclick = () => {
+        const start = Math.min(state.currentTime, Math.max(0, totalDuration() - 1));
+        state.captions.push({ id: uid('cap'), start, end: start + 2.5, text: '新增字幕' });
+        render();
+      };
+      $('restyleBtn').onclick = () => {
+        syncSettings();
+        state.clips.forEach((clip, index) => {
+          clip.duration = Number(Math.max(1.8, clip.duration * (100 / state.settings.speed)).toFixed(1));
+          clip.reason = reasonFor(index);
+        });
+        makeCaptions();
+        render();
+      };
+      document.querySelectorAll('.tab').forEach(tab => {
+        tab.onclick = () => {
+          document.querySelectorAll('.tab').forEach(item => item.classList.remove('active'));
+          tab.classList.add('active');
+          ['captions', 'style', 'versions'].forEach(name => {
+            $(`${name}Panel`).style.display = tab.dataset.tab === name ? '' : 'none';
+          });
+        };
+      });
+      ['format', 'goal', 'pace', 'targetDuration', 'captionSize', 'speed', 'music', 'transitions'].forEach(id => {
+        $(id).oninput = syncSettings;
+        $(id).onchange = syncSettings;
+      });
+      $('playBtn').onclick = () => {
+        state.playing = !state.playing;
+        $('playBtn').textContent = state.playing ? 'Ⅱ' : '▶';
+        if (state.playing) {
+          state.timer = window.setInterval(() => {
+            state.currentTime += .15;
+            if (state.currentTime > totalDuration()) state.currentTime = 0;
+            updatePreview();
+          }, 150);
+        } else {
+          window.clearInterval(state.timer);
+        }
+      };
+      $('scrub').onclick = (event) => {
+        const rect = event.currentTarget.getBoundingClientRect();
+        const x = (event.clientX - rect.left) / rect.width;
+        state.currentTime = x * totalDuration();
+        updatePreview();
+      };
+    }
+
+    bindEvents();
+    syncControlsFromState();
+    render();
+  </script>
+</body>
+</html>

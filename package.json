@@ -1,0 +1,18 @@
+{
+  "name": "autocut-studio",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Interactive AI-assisted video editing panel prototype.",
+  "scripts": {
+    "start": "python3 -m http.server 5173",
+    "check": "node scripts/check-html.js"
+  },
+  "keywords": [
+    "video-editing",
+    "ai",
+    "prototype",
+    "subtitles"
+  ],
+  "license": "UNLICENSED"
+}
+
